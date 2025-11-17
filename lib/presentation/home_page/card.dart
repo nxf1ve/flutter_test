@@ -5,18 +5,16 @@ typedef OnLikeCallback = void Function(String title, bool isLiked)?;
 class _Card extends StatefulWidget {
   final String text;
   final String descriptionText;
-  final IconData icon;
   final String? imageUrl;
-  final double price;
+  final double rating;
   final OnLikeCallback onLike;
   final VoidCallback? onTap;
 
   const _Card(
       this.text, {
-        this.icon = Icons.ac_unit_outlined,
         required this.descriptionText,
         this.imageUrl,
-        required this.price,
+        required this.rating,
         this.onLike,
         this.onTap,
       });
@@ -29,9 +27,8 @@ class _Card extends StatefulWidget {
       _Card(
         data.text,
         descriptionText: data.descriptionText,
-        icon: data.icon,
         imageUrl: data.imageUrl,
-        price: data.price,
+        rating: data.rating ?? 0.0,
         onLike: onLike,
         onTap: onTap,
       );
@@ -45,13 +42,17 @@ class _CardState extends State<_Card> {
 
   @override
   Widget build(BuildContext context) {
+    // показываем только первые 2 строки description (язык и жанры)
+    final shortDescription =
+    widget.descriptionText.split('\n').take(2).join('\n');
+
     return GestureDetector(
       onTap: widget.onTap,
       child: Container(
         margin: const EdgeInsets.all(16),
         constraints: const BoxConstraints(minHeight: 160),
         decoration: BoxDecoration(
-          color: Colors.white70,
+          color: Colors.white,
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
@@ -74,101 +75,86 @@ class _CardState extends State<_Card> {
                 child: SizedBox(
                   height: double.infinity,
                   width: 120,
-                  child: Stack(
-                    children: [
-                      Positioned.fill(
-                        child: Image.network(
-                          widget.imageUrl ?? '',
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => const Placeholder(),
-                        ),
-                      ),
-                      Align(
-                        alignment: Alignment.bottomLeft,
-                        child: Container(
-                          decoration: const BoxDecoration(
-                            color: Colors.orangeAccent,
-                            borderRadius: BorderRadius.only(
-                              topRight: Radius.circular(20),
-                            ),
-                          ),
-                          padding: const EdgeInsets.fromLTRB(8, 2, 8, 2),
-                          child: Text(
-                            '${widget.price}₽',
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyMedium
-                                ?.copyWith(color: Colors.black),
-                          ),
-                        ),
-                      ),
-                    ],
+                  child: Image.network(
+                    widget.imageUrl ?? '',
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const Placeholder(),
                   ),
                 ),
               ),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.only(left: 16.0),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        widget.text,
-                        style: Theme.of(context).textTheme.headlineLarge,
+                      // Верхняя строка — название и сердечко
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              widget.text,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleLarge
+                                  ?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 20,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          GestureDetector(
+                            onTap: () {
+                              setState(() => isLiked = !isLiked);
+                              widget.onLike?.call(widget.text, isLiked);
+                            },
+                            child: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 200),
+                              transitionBuilder:
+                                  (child, anim) => ScaleTransition(
+                                scale: anim,
+                                child: child,
+                              ),
+                              child: isLiked
+                                  ? const Icon(
+                                Icons.favorite,
+                                color: Colors.redAccent,
+                                key: ValueKey(0),
+                              )
+                                  : const Icon(
+                                Icons.favorite_border,
+                                key: ValueKey(1),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 6),
                       Text(
-                        widget.descriptionText,
-                        style: Theme.of(context).textTheme.bodyLarge,
+                        shortDescription,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Colors.grey[700],
+                          fontSize: 14,
+                        ),
                       ),
                       const Spacer(),
                       Row(
                         children: [
-                          Icon(
-                            widget.icon,
-                            size: 24,
-                            color: Colors.blue,
-                          ),
+                          const Icon(Icons.star,
+                              color: Colors.amber, size: 18),
                           const SizedBox(width: 4),
                           Text(
-                            'Электроника',
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyMedium
-                                ?.copyWith(color: Colors.grey),
+                            widget.rating.toStringAsFixed(1),
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ],
                       ),
                     ],
-                  ),
-                ),
-              ),
-              Align(
-                alignment: Alignment.bottomRight,
-                child: Padding(
-                  padding: const EdgeInsets.only(
-                    left: 8,
-                    right: 16,
-                    bottom: 16,
-                  ),
-                  child: GestureDetector(
-                    onTap: () {
-                      setState(() => isLiked = !isLiked);
-                      widget.onLike?.call(widget.text, isLiked);
-                    },
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 200),
-                      child: isLiked
-                          ? const Icon(
-                        Icons.favorite,
-                        color: Colors.redAccent,
-                        key: ValueKey<int>(0),
-                      )
-                          : const Icon(
-                        Icons.favorite_border,
-                        key: ValueKey<int>(1),
-                      ),
-                    ),
                   ),
                 ),
               ),
